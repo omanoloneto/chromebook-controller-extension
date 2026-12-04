@@ -997,6 +997,39 @@ app.
   galeria de entradas. Sem câmera ou PC fora da escola, a mensagem vai sem
   foto.
 
+### 3.3 Aluno que entrou no portal (só Celita OS)
+
+Quando o aluno entra na conta dele no portal (`omanoloneto.pro/class`) num PC
+da escola, o PC passa a dizer ao professor quem é, sem depender de o app estar
+aberto: quem grava é o PC, no `report` e no arquivo da unidade.
+
+- **De onde vem:** a página do portal (content script que só a cópia do Celita
+  tem; o manifest da extensão não muda) lê `conta.php?acao=vinculo` com o
+  cookie da própria conta a cada 30 s com a aba à vista e entrega pela ponte
+  `{t:"portal", aluno: {conta, nome, turma} | null}`. `null` = saiu do portal
+  ou conta sem vínculo (ou sem nome real). Erro de rede não manda nada.
+- **O agente** só aceita da ponte da sessão ativa, limpa (`conta`
+  `^[A-Z0-9]{2,25}$`, `nome` 2..60, `turma` 1..60, uma linha cada) e guarda em
+  memória, preso à sessão gráfica: outra sessão, reinício ou `null` esquecem.
+  `ano` (1..9) é o primeiro algarismo isolado do nome da turma ("3° ano B" →
+  3); sem ele o campo não vai.
+- **`tab_report`** ganha `aluno: {conta, nome, turma, ano?}` enquanto houver
+  aluno; ausente = ninguém. Mudou, o PC regrava o `report` na hora.
+- **Arquivo (§7.4):** o lote `archived_nav` ganha o mesmo `aluno` no nível do
+  OBJ; um lote nunca mistura alunos. Vale dali para a frente: o que navegou
+  antes de entrar no portal fica sem aluno. A cópia da monitora (`navmon`)
+  leva junto.
+- **Chat e `carga_report` (§3.1, §3.2):** sem `state/aluno`, valem `nome` e
+  `ano` do portal (a janela não pergunta). A chamada continua valendo mais.
+  Turma sem ano não identifica o chat.
+- **App (≥ 0.37.0):** mostra o aluno na linha do PC ligado; põe o aluno na
+  turma de mesmo nome (cria a turma, com o ano, se faltar; "3° ano" e
+  "3º ano" são a mesma) quando a lista da escola já chegou; com a aula
+  daquela turma aberta, liga o aluno ao PC na chamada uma vez por aula; a
+  ficha do aluno lista as entradas arquivadas com o nome dele nos 15 dias.
+- **Confiança:** o vínculo passa pelo navegador do aluno, como o nome digitado
+  no chat. Serve para identificar, não para autorizar nada.
+
 ## 4. Security Rules (resumo normativo)
 
 Arquivo canônico: `firebase/database.rules.json` (espelhado nos dois repos).
@@ -1364,6 +1397,9 @@ OBJ = {"v":1,"type":"archived_nav","user":"<login>","login":<ms>,
        "events":[{"ts":<ms>,"url":"...","title":"...","acao":"bloqueado"|"alerta" (opcional),
                   "foto":<ts13> (opcional — só se a foto saiu)}]}
 ```
+
+- `aluno: {conta, nome, turma, ano?}` opcional no OBJ: quem entrou no portal
+  naquela sessão (§3.3).
 
 - Cortes: `url` ≤ 300, `title` ≤ 120, ≤ 50 eventos por lote, envelope
   < 64 KiB (o agente parte o lote ao meio até caber). Sem `sid/seq`.
