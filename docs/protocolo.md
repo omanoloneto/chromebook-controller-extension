@@ -1016,9 +1016,16 @@ aberto: quem grava é o PC, no `report` e no arquivo da unidade.
 - **`tab_report`** ganha `aluno: {conta, nome, turma, ano?}` enquanto houver
   aluno; ausente = ninguém. Mudou, o PC regrava o `report` na hora.
 - **Arquivo (§7.4):** o lote `archived_nav` ganha o mesmo `aluno` no nível do
-  OBJ; um lote nunca mistura alunos. Vale dali para a frente: o que navegou
-  antes de entrar no portal fica sem aluno. A cópia da monitora (`navmon`)
-  leva junto.
+  OBJ; um lote nunca mistura alunos. Ao entrar no portal o PC enfileira um
+  lote só com o `aluno` e `events: []`, que sobe no envio seguinte (≤ 60 s).
+  **A entrada na conta inteira é do aluno** (`login` + `user`): o app dá a
+  todos os lotes daquela entrada o aluno do lote que disse quem é, mesmo que
+  ele tenha entrado no portal no último minuto. A cópia da monitora
+  (`navmon`) leva junto.
+- **Outra entrada na conta do PC começa sem aluno** (tampa fechada, sair da
+  conta, reinício): o aluno só volta quando a página do portal disser de novo
+  quem é. Com a pasta do aluno restaurada ao sair, o cookie do portal some e
+  isso exige entrar de novo no portal.
 - **Chat e `carga_report` (§3.1, §3.2):** sem `state/aluno`, valem `nome` e
   `ano` do portal (a janela não pergunta). A chamada continua valendo mais.
   Turma sem ano não identifica o chat.
