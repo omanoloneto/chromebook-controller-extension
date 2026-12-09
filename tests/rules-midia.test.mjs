@@ -154,3 +154,43 @@ test('storage midia/: só o PC sobe a própria parte; professor verificado baixa
   await negado(storage('DELETE', parte, { auth: NAO_VERIFICADO }));
   await permitido(storage('DELETE', parte, { auth: MEMBRO }));
 });
+
+const naNuvem = (u, extra = {}) => ({ env: 'ciphertext', u, r: R22, partes: 2, bytes: 10, ts: { '.sv': 'timestamp' }, ...extra });
+
+test('nuvem: só o PC da escola publica a cópia, com o próprio uid', { skip }, async () => {
+  await semear();
+  await permitido(req('PUT', `/nuvem/d1/${MID}`, { auth: DEV1, body: naNuvem('uid-dev1') }));
+  await negado(req('PUT', `/nuvem/d1/${MID}`, { auth: DEV1, body: naNuvem('uid-outro') }));
+  await negado(req('PUT', `/nuvem/d1/${MID}`, { auth: DEV1, body: naNuvem('uid-dev1', { r: 'curto' }) }));
+  await negado(req('PUT', `/nuvem/d1/${MID}`, { auth: DEV1, body: naNuvem('uid-dev1', { extra: 1 }) }));
+  await negado(req('PUT', `/nuvem/d1/${MID}`, { auth: DEV1, body: naNuvem('uid-dev1', { env: 'x'.repeat(70000) }) }));
+  await negado(req('PUT', '/nuvem/d1/curto', { auth: DEV1, body: naNuvem('uid-dev1') }));
+  await negado(req('PUT', `/nuvem/d1/${MID}`, { auth: DEV3, body: naNuvem('uid-dev3') }));
+  await negado(req('PUT', `/nuvem/d3/${MID}`, { auth: DEV3, body: naNuvem('uid-dev3') }));
+  await negado(req('PUT', `/nuvem/d1/${MID}`, { auth: MEMBRO, body: naNuvem('uid-prof2') }));
+});
+
+test('nuvem: membro e dono leem e apagam; intruso não', { skip }, async () => {
+  await semear();
+  await permitido(req('PUT', `/nuvem/d1/${MID}`, { auth: DEV1, body: naNuvem('uid-dev1') }));
+  await permitido(req('GET', '/nuvem/d1', { auth: MEMBRO }));
+  await permitido(req('GET', '/nuvem/d1', { auth: DEV1 }));
+  await negado(req('GET', '/nuvem/d1', { auth: INTRUSO }));
+  await negado(req('GET', '/nuvem/d1', { auth: NAO_VERIFICADO }));
+  await negado(req('DELETE', `/nuvem/d1/${MID}`, { auth: INTRUSO }));
+  await permitido(req('DELETE', `/nuvem/d1/${MID}`, { auth: MEMBRO }));
+});
+
+test('storage nuvem/: só o PC sobe a própria parte; professor verificado baixa e apaga', { skip: skipStorage }, async () => {
+  const parte = `nuvem/uid-dev1/${MID}/${R22}_0.bin`;
+  await permitido(storage('POST', parte, { auth: DEV1, body: new Uint8Array(1024) }));
+  await negado(storage('POST', `nuvem/uid-dev1/${MID}/${R22}_1.bin`, { auth: DEV3, body: new Uint8Array(8) }));
+  await negado(storage('POST', `nuvem/uid-dev1/curto/${R22}_1.bin`, { auth: DEV1, body: new Uint8Array(8) }));
+  await negado(storage('POST', `nuvem/uid-dev1/${MID}/${R22}_2.bin`, {
+    auth: DEV1, body: new Uint8Array(4 * 1024 * 1024 + 65),
+  }));
+  await negado(storage('GET', parte, { auth: NAO_VERIFICADO }));
+  await permitido(storage('GET', parte, { auth: MEMBRO }));
+  await negado(storage('DELETE', parte, { auth: NAO_VERIFICADO }));
+  await permitido(storage('DELETE', parte, { auth: MEMBRO }));
+});

@@ -228,6 +228,10 @@ fotos/{uid}/{dia}/{ts13}_{r}.bin    # objeto foto-v1 (§7.3), < 400 KiB; uid, di
                                     # regra de ciclo de vida do bucket (idade > 15
                                     # dias, prefixo fotos/): firebase/storage-
                                     # lifecycle.json, aplicada no console (§8).
+midia/{uid}/{mid}/{r}_{n}.bin       # parte de um envio sob pedido (§7.7).
+nuvem/{uid}/{mid}/{r}_{n}.bin       # parte da cópia na nuvem (§7.7); apagada
+                                    # pela regra de ciclo de vida (idade > 30
+                                    # dias, prefixo nuvem/).
 ```
 
 **Presença:** o cliente REST/SSE não tem `onDisconnect`, então presença é
@@ -1075,7 +1079,7 @@ Arquivo canônico: `firebase/database.rules.json` (espelhado nos dois repos).
   `/school/devices`: lê `meta`, `presence`, `bind/numero`, `mon` e
   `archive/{id}/navmon`; enfileira em `mon/cmd`; apaga `mon/ack/*` e
   `mon/snapshot`. Nada além disso: nem `report`, `snapshot`, `state`, `cmd`,
-  `midia`, `archive/{id}/nav` ou `fotos`, `thumbs`,
+  `midia`, `nuvem`, `archive/{id}/nav` ou `fotos`, `thumbs`,
   `history` ou a chave da escola. `mon/pub` é gravada por professor liberado;
   `mon/ack`, `mon/snapshot` e `mon/carga`, só pelo PC.
 - `/fcm/{uid}` — só o dono lê e grava; cada `{chave}` (`^[A-Za-z0-9_-]{22}$`)
@@ -1183,6 +1187,10 @@ rules e sobe os emuladores `database` e `storage`):
   existe para o reenvio após timeout ser inofensivo); `get` = qualquer conta
   com `email_verified`; `delete` = o próprio `deviceUid` ou conta com
   `email_verified` (o "Excluir" do app; mesmo critério do `get`).
+- `midia/{deviceUid}/{mid}/{file}` e `nuvem/{deviceUid}/{mid}/{file}` —
+  `create`/`update` só pelo próprio `deviceUid`, `mid` de 16 caracteres,
+  `file` casando `^[A-Za-z0-9_-]{22}_[0-9]{1,7}[.]bin$` e até 4 MiB + 64;
+  `get` e `delete` como em `fotos/`.
 - **Sem `list`** e todo o resto negado: o índice vive no RTDB atrás de
   MEMBRO e o nome leva 128 bits aleatórios (`r`), então só quem lê o índice
   monta o caminho.
@@ -1488,6 +1496,25 @@ arquivo, salva na galeria (álbum "Controle de Aula") e apaga as partes e o nó.
 Sobra de envio que o app não recolheu o PC apaga depois de um dia. Erro do PC:
 `erro: "falhou"`.
 
+**Cópia na nuvem (Celita OS ≥ 1.44.0, app ≥ 0.38.0)** — pedido do dono
+(2026-12-09): baixar sem o PC ligado. Sem pedido de ninguém, o PC sobe cada
+item do índice, um por vez, do mais novo para o mais velho, depois dos
+`enviar_midia` da fila. Mesmo formato midia-v1 (mesmo aad), com as partes em
+`nuvem/{u}/{mid}/{r}_{n}.bin`; só com todas no Storage o PC escreve
+`nuvem/{deviceId}/{mid} = { env, u, r, partes, bytes, ts }` (`env` = o mesmo
+envelope do índice; `ts` = hora do servidor). O item vale **30 dias** a partir
+de `ts`: o Storage apaga as partes pela regra de ciclo de vida (prefixo
+`nuvem/`, 30 dias) e o PC apaga o nó quando passa do prazo. Cada `mid` sobe
+uma vez só: apagada pelo app ou vencida, a cópia não volta, mesmo que o
+arquivo continue no PC. Falha no envio: tenta de novo em 10 min. Baixar não
+apaga a cópia (outro professor ainda baixa).
+
+O app junta `midia` e `nuvem`: item só na nuvem (já saiu do PC) aparece pelo
+`env` da cópia; cópia vencida (`ts` + 30 dias) não aparece. Com cópia, baixa
+direto das partes, sem comando nem PC ligado; sem cópia, pede o envio de
+sempre. "Apagar" manda `apagar_midia` ao PC (se ele estiver ligado) e apaga a
+cópia (nó e partes). Leitura e escrita como `midia`: monitora não vê.
+
 ## 8. Ordem de implantação (escola fechada + arquivo)
 
 1. Auditoria do Auth (só leitura): listar as contas com e-mail e conferir com o
@@ -1623,6 +1650,16 @@ pacote do Celita, em qualquer ordem.
 2. Celita 1.38.0 (agente 0.23.0 com o `health_report`).
 3. APK 0.32.0: em Ajustes, "Saúde da frota". PC com agente antigo aparece só
    pelos motivos que o app já conhece (versão do Celita e dias sem aparecer).
+
+### Galeria na nuvem (app 0.38.0, Celita 1.44.0)
+
+1. Rules com `nuvem/{deviceId}` (deploy de `database` e `storage`) e a regra
+   de ciclo de vida de `firebase/storage-lifecycle.json` (prefixo `nuvem/`, 30
+   dias) no bucket. Antes delas, o agente novo tem o envio recusado e tenta de
+   novo a cada 10 min.
+2. Celita 1.44.0: o PC passa a subir sozinho fotos e vídeos da Câmera.
+3. APK 0.38.0: baixa da nuvem com o PC desligado. App antigo segue pedindo o
+   envio ao PC, como antes.
 
 ## 9. Wi-Fi da escola (Celita OS ≥ 1.30.0)
 

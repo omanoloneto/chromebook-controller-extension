@@ -152,6 +152,22 @@
         }
       }
     },
+    "nuvem": {
+      "$deviceId": {
+        ".read": "auth != null && (root.child('devices').child($deviceId).child('meta/uid').val() === auth.uid || (auth != null && (root.child('school/meta/schoolUid').val() === auth.uid || (auth.token.email != null && auth.token.email_verified === true && root.child('school/members').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))))",
+        "$mid": {
+          ".write": "auth != null && ((root.child('devices').child($deviceId).child('meta/uid').val() === auth.uid && (root.child('school/meta/schoolUid').exists() && root.child('devices').child($deviceId).child('bind/teacherUid').val() === root.child('school/meta/schoolUid').val())) || (!newData.exists() && (root.child('devices').child($deviceId).child('meta/uid').val() === auth.uid || (auth != null && (root.child('school/meta/schoolUid').val() === auth.uid || (auth.token.email != null && auth.token.email_verified === true && root.child('school/members').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))))))",
+          ".validate": "$mid.matches(/^[A-Za-z0-9_-]{16}$/) && newData.hasChildren(['env', 'u', 'r', 'partes', 'bytes', 'ts'])",
+          "env": { ".validate": "newData.isString() && newData.val().length < 65536" },
+          "u": { ".validate": "newData.val() === auth.uid" },
+          "r": { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{22}$/)" },
+          "partes": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000000" },
+          "bytes": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "ts":  { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
     "envios": {
       "$deviceId": {
         ".read": "auth != null && (root.child('devices').child($deviceId).child('meta/uid').val() === auth.uid || (auth != null && (root.child('school/meta/schoolUid').val() === auth.uid || (auth.token.email != null && auth.token.email_verified === true && root.child('school/members').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))))",

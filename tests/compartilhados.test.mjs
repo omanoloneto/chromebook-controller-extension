@@ -27,9 +27,10 @@ test('rules e protocolo batem com tests/fixtures/compartilhados.sha256', () => {
   }
   // Valor fixado pela equipe, state/aluno e mon/up (chat com escolha, §3.2),
   // sobre o archive/{id}/navmon, o canal da monitora, o devices/{id}/health, o meta/diag, o /diag, os
-  // guardiões do Wi-Fi (§9) e a meta que não toma id do roster da escola (§4).
+  // guardiões do Wi-Fi (§9), a meta que não toma id do roster da escola (§4) e a cópia
+  // na nuvem da Câmera (§7.7).
   assert.equal(
     esperados['firebase/database.rules.json'],
-    '34296e87754ed27071e3e3d3b0f7367dadb9b417f16cf4d1ece8f4c72542a839',
+    '995e9ac492e881255287044f3a6dbe050aad94902fc54b15f718d9c71104c1d1',
   );
 });
