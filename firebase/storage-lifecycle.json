@@ -10,6 +10,17 @@
           "fotos/"
         ]
       }
+    },
+    {
+      "action": {
+        "type": "Delete"
+      },
+      "condition": {
+        "age": 30,
+        "matchesPrefix": [
+          "nuvem/"
+        ]
+      }
     }
   ]
 }

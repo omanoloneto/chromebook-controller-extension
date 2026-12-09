@@ -120,7 +120,7 @@ test('monitora lê só o que a sala precisa', { skip }, async () => {
     await permitido(req('GET', `/devices/d1/${p}`, { auth: MONITORA }));
   }
   for (const p of ['/devices/d1', '/devices/d1/report', '/devices/d1/snapshot', '/devices/d1/bind',
-                   '/devices/d1/state', '/midia/d1', '/archive/d1', '/school/keypair', '/school/stores',
+                   '/devices/d1/state', '/midia/d1', '/nuvem/d1', '/archive/d1', '/school/keypair', '/school/stores',
                    '/school/members', '/school/monitores', '/history/uid-prof', '/thumbs/d1']) {
     await negado(req('GET', p, { auth: MONITORA }));
   }
